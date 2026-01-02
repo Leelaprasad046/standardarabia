@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Employee Verification Admin</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="shortcut icon" type="image/x-icon" href="assets/img/favicon.webp">
+  <link rel="stylesheet" href="assets/css/bootstrap.css">
+  <style>
+    body {
+      background: #0f172a;
+      color: #e5e7eb;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 2rem 0;
+    }
+    .card {
+      background: #020617;
+      border-radius: 0.75rem;
+      border: 1px solid #1f2937;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .table thead {
+      background: #111827;
+    }
+    .table thead th {
+      border-color: #1f2937 !important;
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+    .table tbody td {
+      border-color: #111827 !important;
+      color: #d1d5db;
+    }
+    .btn-primary {
+      background: #2563eb;
+      border-color: #2563eb;
+    }
+    .btn-primary:hover {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+    .btn-danger {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
+    .form-label {
+      font-weight: 500;
+      color: #e5e7eb;
+    }
+    .form-control, .form-select {
+      background: #020617;
+      border-color: #4b5563;
+      color: #e5e7eb;
+    }
+    .form-control:focus, .form-select:focus {
+      background: #020617;
+      border-color: #2563eb;
+      color: #e5e7eb;
+      box-shadow: 0 0 0 1px rgba(37,99,235,.4);
+    }
+    .badge-pill {
+      border-radius: 999px;
+      padding: 0.2rem 0.7rem;
+      font-size: 0.75rem;
+    }
+    .status-valid {
+      background: #065f46;
+      color: #bbf7d0;
+    }
+    .status-expired {
+      background: #7f1d1d;
+      color: #fecaca;
+    }
+    .status-upcoming {
+      background: #1e3a8a;
+      color: #bfdbfe;
+    }
+    .small-text {
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+    .link-main {
+      color: #60a5fa;
+      text-decoration: none;
+    }
+    .link-main:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="mb-4">
+      <h1 class="h3 mb-1">Employee Verification Admin</h1>
+      <p class="small-text mb-0">
+        This admin is local to your site. After editing employees, use the <strong>Download JSON</strong> button
+        and replace <code>employees.json</code> in your hosting/code with the downloaded file.
+      </p>
+      <p class="small-text">
+        Public verification page: <a class="link-main" href="index.html">index.html</a>
+      </p>
+    </header>
+
+    <section class="card">
+      <h2 class="h5 mb-3">Employee form</h2>
+      <form id="employee-form">
+        <input type="hidden" id="emp-internal-id">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label for="emp-name" class="form-label">Name</label>
+            <input id="emp-name" class="form-control" required>
+          </div>
+          <div class="col-md-3">
+            <label for="emp-iqama" class="form-label">Iqama / ID</label>
+            <input id="emp-iqama" class="form-control" required>
+          </div>
+          <div class="col-md-5">
+            <label for="emp-course" class="form-label">Course name</label>
+            <input id="emp-course" class="form-control" required>
+          </div>
+          <div class="col-md-3">
+            <label for="emp-card" class="form-label">Card No (unique)</label>
+            <input id="emp-card" class="form-control" required>
+          </div>
+          <div class="col-md-3">
+            <label for="emp-issued" class="form-label">Issued date</label>
+            <input id="emp-issued" class="form-control" placeholder="dd-mm-yyyy" required>
+          </div>
+          <div class="col-md-3">
+            <label for="emp-expiry" class="form-label">Expiry date</label>
+            <input id="emp-expiry" class="form-control" placeholder="dd-mm-yyyy" required>
+          </div>
+          <div class="col-md-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100" id="save-btn">Save</button>
+          </div>
+          <div class="col-md-3 d-flex align-items-end">
+            <button type="button" class="btn btn-secondary w-100" id="reset-btn">Reset</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">Employees</h2>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-light btn-sm" id="download-json">Download JSON</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Iqama / ID</th>
+              <th>Course</th>
+              <th>Card No</th>
+              <th>Issued</th>
+              <th>Expiry</th>
+              <th>Status</th>
+              <th style="width:120px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="employees-table-body">
+          </tbody>
+        </table>
+      </div>
+      <p class="small-text mt-2 mb-0">
+        Status is calculated in your browser for convenience only. The public verification page shows whatever dates are in the JSON.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    const EMP_STORAGE_KEY = "verification_employees";
+
+    async function loadInitialData() {
+      const stored = localStorage.getItem(EMP_STORAGE_KEY);
+      if (stored) {
+        try {
+          return JSON.parse(stored);
+        } catch (e) {
+          console.warn("Failed to parse local storage employees, falling back to file.", e);
+        }
+      }
+      try {
+        const res = await fetch("employees.json?_=" + Date.now());
+        if (!res.ok) throw new Error("Failed to load employees.json");
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+      } catch (e) {
+        console.error(e);
+        return [];
+      }
+    }
+
+    function saveToLocal(employees) {
+      localStorage.setItem(EMP_STORAGE_KEY, JSON.stringify(employees));
+    }
+
+    function computeStatus(expiryStr) {
+      if (!expiryStr) return { label: "Unknown", className: "status-upcoming" };
+      const parts = expiryStr.split("-");
+      if (parts.length !== 3) return { label: expiryStr, className: "status-upcoming" };
+      const [dd, mm, yyyy] = parts.map(String);
+      const expiryDate = new Date(parseInt(yyyy, 10), parseInt(mm, 10) - 1, parseInt(dd, 10));
+      if (isNaN(expiryDate.getTime())) {
+        return { label: expiryStr, className: "status-upcoming" };
+      }
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      if (expiryDate < today) {
+        return { label: "Expired", className: "status-expired" };
+      }
+      const diffMs = expiryDate - today;
+      const diffDays = diffMs / 86400000;
+      if (diffDays <= 60) {
+        return { label: "Expiring soon", className: "status-upcoming" };
+      }
+      return { label: "Valid", className: "status-valid" };
+    }
+
+    function renderTable(employees) {
+      const tbody = document.getElementById("employees-table-body");
+      tbody.innerHTML = "";
+      if (!employees.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 8;
+        td.textContent = "No employees yet. Use the form above to add one.";
+        td.className = "small-text";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+      employees.forEach((emp, index) => {
+        const tr = document.createElement("tr");
+
+        const status = computeStatus(emp.expiryDate || "");
+
+        tr.innerHTML = `
+          <td>${emp.name || ""}</td>
+          <td>${emp.iqama || ""}</td>
+          <td>${emp.courseName || ""}</td>
+          <td>${emp.cardNo || ""}</td>
+          <td>${emp.issuedDate || ""}</td>
+          <td>${emp.expiryDate || ""}</td>
+          <td><span class="badge-pill ${status.className}">${status.label}</span></td>
+          <td>
+            <button class="btn btn-sm btn-outline-light me-1" data-action="edit" data-index="${index}">Edit</button>
+            <button class="btn btn-sm btn-danger" data-action="delete" data-index="${index}">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function fillForm(emp, index) {
+      document.getElementById("emp-internal-id").value = index != null ? String(index) : "";
+      document.getElementById("emp-name").value = emp?.name || "";
+      document.getElementById("emp-iqama").value = emp?.iqama || "";
+      document.getElementById("emp-course").value = emp?.courseName || "";
+      document.getElementById("emp-card").value = emp?.cardNo || "";
+      document.getElementById("emp-issued").value = emp?.issuedDate || "";
+      document.getElementById("emp-expiry").value = emp?.expiryDate || "";
+      document.getElementById("save-btn").textContent = index != null ? "Update" : "Save";
+    }
+
+    function resetForm() {
+      fillForm(null, null);
+    }
+
+    function downloadJson(employees) {
+      const blob = new Blob([JSON.stringify(employees, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "employees.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    (async function init() {
+      let employees = await loadInitialData();
+      renderTable(employees);
+      fillForm(null, null);
+
+      document.getElementById("employee-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const idxStr = document.getElementById("emp-internal-id").value.trim();
+        const name = document.getElementById("emp-name").value.trim();
+        const iqama = document.getElementById("emp-iqama").value.trim();
+        const courseName = document.getElementById("emp-course").value.trim();
+        const cardNo = document.getElementById("emp-card").value.trim();
+        const issuedDate = document.getElementById("emp-issued").value.trim();
+        const expiryDate = document.getElementById("emp-expiry").value.trim();
+
+        if (!name || !iqama || !courseName || !cardNo || !issuedDate || !expiryDate) {
+          alert("Please fill all fields.");
+          return;
+        }
+
+        const newRec = { name, iqama, courseName, cardNo, issuedDate, expiryDate };
+
+        if (idxStr) {
+          const idx = parseInt(idxStr, 10);
+          if (!isNaN(idx) && employees[idx]) {
+            employees[idx] = newRec;
+          }
+        } else {
+          employees.push(newRec);
+        }
+
+        saveToLocal(employees);
+        renderTable(employees);
+        resetForm();
+      });
+
+      document.getElementById("reset-btn").addEventListener("click", function () {
+        resetForm();
+      });
+
+      document.getElementById("employees-table-body").addEventListener("click", function (e) {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const index = parseInt(btn.getAttribute("data-index"), 10);
+        if (isNaN(index) || !employees[index]) return;
+        const action = btn.getAttribute("data-action");
+        if (action === "edit") {
+          fillForm(employees[index], index);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (action === "delete") {
+          if (confirm("Delete this employee?")) {
+            employees.splice(index, 1);
+            saveToLocal(employees);
+            renderTable(employees);
+            resetForm();
+          }
+        }
+      });
+
+      document.getElementById("download-json").addEventListener("click", function () {
+        downloadJson(employees);
+      });
+    })();
+  </script>
+</body>
+</html>

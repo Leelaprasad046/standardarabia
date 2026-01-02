@@ -440,7 +440,7 @@
                         <div class="tp-contact-area-form row">
                             <div class="col-lg-12">
                                 <div class="tp-contact-wrapper mb-70">
-                                    <form action="https://hmpdl.com/standardarabia/index.php" method="GET">
+                                    <form id="verification-form">
                                         <div class="tp-contact-input-form">
                                             <div class="row">
                                                 <div class="col-xl-6 col-lg-6">
@@ -451,13 +451,13 @@
                                                 </div>
                                                 <div class="col-xl-6 col-lg-6">
                                                     <div class="tp-contact-btn">
-                                                        <button type="submit" class="tp-btn" name="sub"  >Verify</button>
+                                                        <button type="submit" class="tp-btn" id="submitBtn">Verify</button>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </form>
-																		                                </div>
+											                                </div>
                             </div>
                         </div>
 
@@ -593,44 +593,154 @@
 <!-- Mirrored from hmpdl.com/standardarabia/index.php by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 19:14:23 GMT -->
 </html>
 
-<script src="../code.jquery.com/jquery-3.6.0.min.html"></script>
 <script>
-$(document).ready(function() {
-    $('#submitBtn').on('click', function() {
-        var CNO = $('#CNO').val(); // Get the value of the input field
+document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('verification-form');
+    var input = document.getElementById('CNO');
+    var appendHtml = document.getElementById('appendHtml');
+    var responseEl = document.querySelector('.ajax-response');
 
-        if (CNO) {
-            $('#appendHtml').load(
-                'https://standardpms.com/customer/GetDetailsByCardNo?CardNo=' + CNO);
-        } else {
-            $('.ajax-response').text('Please enter a Certificate No. or Sticker No.');
+    function renderResult(employee) {
+        if (!appendHtml) return;
+        if (!employee) {
+            appendHtml.innerHTML = '<div style="padding: 16px; color: #b91c1c; font-weight: 600;">No record found for this Certificate / Sticker No.</div>';
+            return;
         }
-    });
-});
-</script>
-<script>
-window.addEventListener('resize', function() {
-    var screenWidth = window.innerWidth;
-    var tableHeaderCells = document.querySelectorAll('.cmsmasters_table_row_header th');
-    var tableDataCells = document.querySelectorAll('.cmsmasters_table_cell_aligncenter');
 
-    if (screenWidth < 768) {
-        // Smaller screen, reduce font size
-        tableHeaderCells.forEach(function(cell) {
-            cell.style.fontSize = '14px';
-        });
-        tableDataCells.forEach(function(cell) {
-            cell.style.fontSize = '14px';
-        });
-    } else {
-        // Larger screen, restore font size
-        tableHeaderCells.forEach(function(cell) {
-            cell.style.fontSize = '16px';
-        });
-        tableDataCells.forEach(function(cell) {
-            cell.style.fontSize = '16px';
+        var tableHtml = `
+        <div class="table-container">
+            <table class="cmsmasters_table">
+                <thead class="cmsmasters_table_row_header">
+                    <tr>
+                        <th class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">Name</th>
+                        <th class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">IqamaNo/ID</th>
+                        <th class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">Course Name</th>
+                        <th class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">Card No</th>
+                        <th class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">Issued Date</th>
+                        <th class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">Expiry Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">${employee.name || ''}</td>
+                        <td class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">${employee.iqama || ''}</td>
+                        <td class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">${employee.courseName || ''}</td>
+                        <td class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">${employee.cardNo || ''}</td>
+                        <td class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">${employee.issuedDate || ''}</td>
+                        <td class="cmsmasters_table_cell_aligncenter" style="font-size: 16px;">${employee.expiryDate || ''}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        `;
+
+        var mobileHtml = `
+        <div id="mobile-view">
+            <div class="card-container">
+                <div class="card">
+                    <div class="card-header">Name</div>
+                    <div class="card-content">${employee.name || ''}</div>
+                </div>
+                <div class="card">
+                    <div class="card-header">IqamaNo/ID</div>
+                    <div class="card-content">${employee.iqama || ''}</div>
+                </div>
+                <div class="card">
+                    <div class="card-header">Course Name</div>
+                    <div class="card-content">${employee.courseName || ''}</div>
+                </div>
+                <div class="card">
+                    <div class="card-header">Card No</div>
+                    <div class="card-content">${employee.cardNo || ''}</div>
+                </div>
+                <div class="card">
+                    <div class="card-header">Issued Date</div>
+                    <div class="card-content">${employee.issuedDate || ''}</div>
+                </div>
+                <div class="card">
+                    <div class="card-header">Expiry Date</div>
+                    <div class="card-content">${employee.expiryDate || ''}</div>
+                </div>
+            </div>
+        </div>
+        `;
+
+        appendHtml.innerHTML = tableHtml + mobileHtml;
+    }
+
+    async function fetchEmployees() {
+        try {
+            // First prefer localStorage (if you used the admin page)
+            var stored = localStorage.getItem('verification_employees');
+            if (stored) {
+                try {
+                    var parsed = JSON.parse(stored);
+                    if (Array.isArray(parsed)) return parsed;
+                } catch (e) {
+                    console.warn('Failed to parse local employees, falling back to file.', e);
+                }
+            }
+
+            var res = await fetch('employees.json?_=' + Date.now());
+            if (!res.ok) throw new Error('Failed to load employees.json');
+            var data = await res.json();
+            return Array.isArray(data) ? data : [];
+        } catch (e) {
+            console.error(e);
+            return [];
+        }
+    }
+
+    if (form) {
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (responseEl) {
+                responseEl.textContent = '';
+            }
+            var value = (input && input.value ? input.value.trim() : '');
+            if (!value) {
+                if (responseEl) {
+                    responseEl.textContent = 'Please enter a Certificate No. or Sticker No.';
+                }
+                return;
+            }
+
+            var employees = await fetchEmployees();
+            var search = value.toLowerCase();
+            var match = employees.find(function (emp) {
+                return (emp.cardNo && emp.cardNo.toLowerCase() === search) ||
+                       (emp.id && emp.id.toLowerCase() === search);
+            });
+
+            renderResult(match);
         });
     }
+
+    // Keep the responsive font-size behavior from the original script
+    function applyResponsiveFonts() {
+        var screenWidth = window.innerWidth;
+        var tableHeaderCells = document.querySelectorAll('.cmsmasters_table_row_header th');
+        var tableDataCells = document.querySelectorAll('.cmsmasters_table_cell_aligncenter');
+
+        if (screenWidth < 768) {
+            tableHeaderCells.forEach(function(cell) {
+                cell.style.fontSize = '14px';
+            });
+            tableDataCells.forEach(function(cell) {
+                cell.style.fontSize = '14px';
+            });
+        } else {
+            tableHeaderCells.forEach(function(cell) {
+                cell.style.fontSize = '16px';
+            });
+            tableDataCells.forEach(function(cell) {
+                cell.style.fontSize = '16px';
+            });
+        }
+    }
+
+    window.addEventListener('resize', applyResponsiveFonts);
+    applyResponsiveFonts();
 });
 </script>
 <style>
